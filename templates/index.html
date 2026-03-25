@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Products</h1>
+<input type="text" id="search" placeholder="Search products..." oninput="fetchProducts()">
+<div id="product-list" class="grid"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function fetchProducts() {
+        const query = document.getElementById('search').value;
+        const res = await fetch(`/api/products/?q=${query}&page=1`);
+        const data = await res.json();
+
+        const container = document.getElementById('product-list');
+        container.innerHTML = '';
+
+        data.results.forEach(product => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <img src="${product.image_url || 'https://via.placeholder.com/200'}" alt="${product.name}" style="height: 200px; object-fit: cover;">
+                <h3>${product.name}</h3>
+                <p>$${product.price}</p>
+                <a href="/products/${product.id}/" class="btn">View Details</a>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    fetchProducts();
+</script>
+{% endblock %}

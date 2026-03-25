@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>My Profile</h2>
+<div class="card">
+    <div style="display: flex; align-items: center; gap: 2rem;">
+        <div style="text-align: center;">
+            <img id="avatar" src="https://via.placeholder.com/150" alt="Avatar"
+                style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover;">
+            <p id="avatar-info" style="font-size: 0.8rem; color: #666; margin-top: 0.5rem;"></p>
+            <br>
+            <input type="file" id="avatar-upload" accept="image/*" style="margin-top: 1rem;">
+            <button class="btn" onclick="uploadAvatar()">Upload to Cloudinary</button>
+        </div>
+        <div>
+            <h3 id="name">Loading...</h3>
+            <p><strong>Email:</strong> <span id="email"></span></p>
+            <p><strong>Role:</strong> <span id="role"></span></p>
+            <p><strong>Address:</strong> <span id="address"></span></p>
+        </div>
+    </div>
+</div>
+
+<h3>Order History</h3>
+<div id="order-list"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function fetchProfile() {
+        const res = await fetch('/api/users/profile/');
+        if (res.status === 401) {
+            window.location.href = '/login/';
+            return;
+        }
+        const user = await res.json();
+
+        document.getElementById('name').innerText = `${user.first_name} ${user.last_name}`;
+        document.getElementById('email').innerText = user.email;
+        document.getElementById('role').innerText = user.role;
+        document.getElementById('address').innerText = `${user.address.line1}, ${user.address.city}, ${user.address.country}`;
+        if (user.avatar_url) {
+            document.getElementById('avatar').src = user.avatar_url;
+            const isCloudinary = user.avatar_url.includes('cloudinary') || user.avatar_url.includes('res.cloudinary.com');
+            document.getElementById('avatar-info').innerText = isCloudinary ? 
+                '' : 'Avatar set';
+        } else {
+            document.getElementById('avatar-info').innerText = 'No avatar uploaded';
+        }
+    }
+
+    async function uploadAvatar() {
+        const fileInput = document.getElementById('avatar-upload');
+        if (!fileInput.files[0]) return alert("Please select an image file");
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        try {
+            const res = await fetch('/api/users/profile/upload-avatar/', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                document.getElementById('avatar').src = data.url;
+                const isCloudinary = data.url.includes('cloudinary') || data.url.includes('res.cloudinary.com');
+                alert(isCloudinary ? 
+                    "✓ Avatar uploaded to Cloudinary successfully!" : 
+                    "✓ Avatar updated!");
+                fileInput.value = ''; // Clear input
+            } else {
+                const error = await res.text();
+                alert(`Upload failed: ${res.statusText}`);
+            }
+        } catch (err) {
+            alert(`Error uploading avatar: ${err.message}`);
+        }
+    }
+
+    async function fetchOrders() {
+        const res = await fetch('/api/orders/');
+        const data = await res.json();
+
+        const container = document.getElementById('order-list');
+        data.forEach(order => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <h4>Order #${order.id} - ${order.status}</h4>
+                <p>Placed: ${new Date(order.placed_at).toLocaleDateString()}</p>
+                <p>Total: $${order.total}</p>
+                <ul>
+                    ${order.items.map(i => `<li>${i.product_name} x ${i.quantity} ($${i.line_total})</li>`).join('')}
+                </ul>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    fetchProfile();
+    fetchOrders();
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card" style="display: flex; gap: 2rem;">
+    <div style="flex: 1;">
+        <img id="product-img" src="https://via.placeholder.com/400" alt="Product Image"
+            style="width: 100%; border-radius: 4px;">
+    </div>
+    <div style="flex: 1;">
+        <h2 id="product-name">Loading...</h2>
+        <p style="font-size: 1.5rem; color: #007bff;" id="product-price"></p>
+        <p id="product-desc"></p>
+        <p><strong>SKU:</strong> <span id="product-sku"></span></p>
+
+        <div style="margin-top: 2rem;">
+            <input type="number" id="quantity" value="1" min="1" style="width: 60px;">
+            <button class="btn" onclick="addToCart()">Add to Cart</button>
+        </div>
+        <div id="message" style="margin-top: 1rem; color: green;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const productId = window.location.pathname.split('/')[2];
+
+    async function fetchProduct() {
+        const res = await fetch(`/api/products/${productId}/`);
+        const p = await res.json();
+
+        document.getElementById('product-name').innerText = p.name;
+        document.getElementById('product-price').innerText = `$${p.price}`;
+        document.getElementById('product-desc').innerText = p.description;
+        document.getElementById('product-sku').innerText = p.sku;
+        
+        // Display image
+        if (p.image_url) {
+            document.getElementById('product-img').src = p.image_url;
+        }
+    }
+
+    async function addToCart() {
+        const qty = document.getElementById('quantity').value;
+        const res = await fetch('/api/cart/items/', {
+            method: 'POST',
+            body: JSON.stringify({ product_id: productId, quantity: qty })
+        });
+
+        if (res.status === 401) {
+            window.location.href = '/login/';
+            return;
+        }
+
+        if (res.ok) {
+            document.getElementById('message').innerText = "Added to cart!";
+        } else {
+            document.getElementById('message').innerText = "Error adding to cart";
+            document.getElementById('message').style.color = "red";
+        }
+    }
+
+    fetchProduct();
+</script>
+{% endblock %}
