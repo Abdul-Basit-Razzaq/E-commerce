@@ -1,3 +1,5 @@
+# Ignore bfg.jar
+bfg.jar
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
