@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Your Cart</h2>
+<div id="cart-container" class="card hidden">
+    <div id="cart-items"></div>
+    <div style="margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1rem; text-align: right;">
+        <h3>Total: $<span id="cart-total">0.00</span></h3>
+        <button class="btn" style="background-color: #28a745; font-size: 1.2rem;" onclick="checkout()">Checkout</button>
+    </div>
+</div>
+<div id="empty-cart" class="hidden">
+    <p>Your cart is empty. <a href="/">Go shopping!</a></p>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentCartId = null;
+
+    async function fetchCart() {
+        const res = await fetch('/api/cart/');
+        if (res.status === 401) {
+            window.location.href = '/login/';
+            return;
+        }
+        if (res.status === 400 || res.status === 404) {
+            // No open cart
+            document.getElementById('empty-cart').classList.remove('hidden');
+            return;
+        }
+
+        const cart = await res.json();
+        currentCartId = cart.id;
+
+        if (!cart.items || cart.items.length === 0) {
+            document.getElementById('empty-cart').classList.remove('hidden');
+            return;
+        }
+
+        document.getElementById('cart-container').classList.remove('hidden');
+        document.getElementById('cart-total').innerText = cart.total;
+
+        const container = document.getElementById('cart-items');
+        container.innerHTML = '';
+
+        cart.items.forEach(item => {
+            const row = document.createElement('div');
+            row.style = "display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid #f4f4f4;";
+            row.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <img src="${item.product_image || 'https://via.placeholder.com/50'}" style="width: 50px; height: 50px; object-fit: cover;">
+                    <div>
+                         <strong>${item.product_name}</strong><br>
+                         $${item.product_price} x ${item.quantity}
+                    </div>
+                </div>
+                <div>
+                    <span style="font-weight: bold;">$${item.line_total}</span>
+                    <button class="btn btn-danger" style="margin-left: 1rem;" onclick="removeItem(${item.id})">&times;</button>
+                </div>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    async function removeItem(itemId) {
+        if (!confirm("Remove item?")) return;
+        await fetch(`/api/cart/items/${itemId}/`, { method: 'DELETE' });
+        fetchCart(); // Refresh
+    }
+
+    async function checkout() {
+        const res = await fetch('/api/orders/checkout/', {
+            method: 'POST',
+            body: JSON.stringify({})
+        });
+
+        if (res.ok) {
+            alert("Order placed successfully!");
+            window.location.href = '/profile/';
+        } else {
+            const data = await res.json();
+            alert("Checkout failed: " + data.error);
+        }
+    }
+
+    fetchCart();
+</script>
+{% endblock %}

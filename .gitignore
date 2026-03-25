@@ -1,3 +1,5 @@
+# Ignore bfg.jar
+bfg.jar
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -38,6 +40,7 @@ pip-delete-this-directory.txt
 
 # Unit test / coverage reports
 htmlcov/
+.env
 .tox/
 .nox/
 .coverage
@@ -112,6 +115,7 @@ ipython_config.py
 #   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
 #   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
 #   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
+.env
 #pdm.lock
 #pdm.toml
 .pdm-python

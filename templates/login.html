@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 0 auto;">
+    <h2>Login</h2>
+    <form id="login-form">
+        <input type="email" id="email" placeholder="Email" required value="admin@example.com">
+        <input type="password" id="password" placeholder="Password" required value="password">
+        <button type="submit" class="btn">Login</button>
+    </form>
+    <div id="error" style="color: red; margin-top: 1rem;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        const res = await fetch('/api/users/login/', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            localStorage.setItem('user', JSON.stringify(data.user));
+            window.location.href = '/';
+        } else {
+            document.getElementById('error').innerText = data.error;
+        }
+    });
+</script>
+{% endblock %}
